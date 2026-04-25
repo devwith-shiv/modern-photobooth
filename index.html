@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SnapBooth ✦ AI Photobooth</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  :root {
+    --bg: #faf8f4;
+    --bg2: #f2ede4;
+    --card: #ffffff;
+    --ink: #1a1512;
+    --ink2: #5a4f45;
+    --accent: #ff4f6d;
+    --accent2: #ffb347;
+    --accent3: #4fc3f7;
+    --accent4: #a78bfa;
+    --shadow: rgba(26,21,18,0.12);
+    --border: #d4c8b8;
+    --sketch: #1a1512;
+    --radius: 18px;
+    --transition: 0.3s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  [data-theme="dark"] {
+    --bg: #141210;
+    --bg2: #1e1a17;
+    --card: #272320;
+    --ink: #f5f0e8;
+    --ink2: #a09080;
+    --accent: #ff6b85;
+    --accent2: #ffca7a;
+    --accent3: #67d3f7;
+    --accent4: #c4b5fd;
+    --shadow: rgba(0,0,0,0.45);
+    --border: #3d342a;
+    --sketch: #f5f0e8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    transition: background 0.4s, color 0.4s;
+  }
+  #root { width: 100%; height: 100%; }
+
+  /* ─── RIPPLE ─── */
+  .ripple-btn {
+    position: relative; overflow: hidden; cursor: pointer;
+    border: none; outline: none;
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .ripple-btn:active { transform: scale(0.95); }
+  .ripple-wave {
+    position: absolute; border-radius: 50%;
+    background: rgba(255,255,255,0.35);
+    transform: scale(0); animation: ripple-anim 0.55s linear;
+    pointer-events: none;
+  }
+  @keyframes ripple-anim { to { transform: scale(4); opacity: 0; } }
+
+  /* ─── LANDING ─── */
+  .landing {
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+    background: var(--bg);
+  }
+  .doodle-bg {
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+  }
+  .doodle-float {
+    position: absolute; font-size: 2rem;
+    animation: floatDoodle 6s ease-in-out infinite;
+    opacity: 0.18; user-select: none;
+  }
+  @keyframes floatDoodle {
+    0%,100% { transform: translateY(0) rotate(-5deg); }
+    50% { transform: translateY(-18px) rotate(5deg); }
+  }
+  .booth-machine {
+    position: relative; margin-bottom: 32px;
+    animation: boothEntrance 0.8s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  }
+  @keyframes boothEntrance {
+    from { opacity: 0; transform: translateY(40px) scale(0.8); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .booth-svg { filter: drop-shadow(0 16px 32px var(--shadow)); }
+  .landing-title {
+    font-family: 'Caveat', cursive; font-size: clamp(2.4rem,8vw,4rem);
+    font-weight: 700; color: var(--ink); text-align: center;
+    margin-bottom: 8px; letter-spacing: -0.5px;
+  }
+  .landing-sub {
+    font-size: 0.95rem; color: var(--ink2); text-align: center;
+    margin-bottom: 36px; font-weight: 400; letter-spacing: 0.01em;
+  }
+  .enter-btn {
+    background: var(--accent); color: #fff;
+    font-family: 'Caveat', cursive; font-size: 1.5rem; font-weight: 700;
+    padding: 14px 48px; border-radius: 100px;
+    box-shadow: 0 8px 28px rgba(255,79,109,0.4), 0 2px 0 rgba(0,0,0,0.1) inset;
+    letter-spacing: 0.5px; border: 3px solid var(--ink);
+    animation: pulse-btn 2.5s ease-in-out infinite;
+    transition: transform var(--transition), box-shadow var(--transition);
+  }
+  .enter-btn:hover { transform: translateY(-3px) scale(1.04); box-shadow: 0 14px 36px rgba(255,79,109,0.5); }
+  @keyframes pulse-btn {
+    0%,100% { box-shadow: 0 8px 28px rgba(255,79,109,0.4); }
+    50% { box-shadow: 0 12px 40px rgba(255,79,109,0.65); }
+  }
+  .theme-toggle-landing {
+    position: absolute; top: 20px; right: 20px;
+    background: var(--card); border: 2px solid var(--border);
+    border-radius: 100px; padding: 8px 14px;
+    font-size: 1.2rem; cursor: pointer;
+    box-shadow: 0 4px 12px var(--shadow);
+    transition: transform var(--transition), background 0.3s;
+  }
+  .theme-toggle-landing:hover { transform: rotate(20deg) scale(1.1); }
+
+  /* ─── APP SCREEN ─── */
+  .app-screen {
+    width: 100%; height: 100%; display: flex; flex-direction: column;
+    overflow: hidden; position: relative;
+    animation: screenIn 0.5s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  }
+  @keyframes screenIn {
+    from { opacity: 0; transform: scale(0.95) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  /* ─── TOP NAV ─── */
+  .top-nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: var(--card);
+    border-bottom: 2px solid var(--border);
+    box-shadow: 0 2px 12px var(--shadow);
+    flex-shrink: 0; z-index: 10;
+  }
+  .nav-btn {
+    background: var(--bg2); border: 2px solid var(--border);
+    border-radius: 100px; padding: 7px 14px;
+    font-size: 1rem; cursor: pointer; color: var(--ink);
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'DM Sans', sans-serif; font-weight: 500;
+    transition: transform var(--transition), background 0.2s;
+  }
+  .nav-btn:hover { background: var(--border); transform: scale(1.05); }
+  .nav-title {
+    font-family: 'Caveat', cursive; font-size: 1.6rem; font-weight: 700; color: var(--ink);
+  }
+  .nav-right { display: flex; gap: 8px; }
+
+  /* ─── TAB BAR ─── */
+  .tab-bar {
+    display: flex; background: var(--card);
+    border-bottom: 2px solid var(--border);
+    overflow-x: auto; flex-shrink: 0;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .tab-bar::-webkit-scrollbar { display: none; }
+  .tab-item {
+    flex: 0 0 auto; padding: 10px 18px; cursor: pointer;
+    font-size: 0.78rem; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--ink2);
+    border-bottom: 3px solid transparent;
+    transition: color 0.2s, border-color 0.2s;
+    white-space: nowrap; display: flex; align-items: center; gap: 5px;
+  }
+  .tab-item.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ─── MAIN AREA ─── */
+  .main-area {
+    flex: 1; overflow-y: auto; overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+  .main-area::-webkit-scrollbar { width: 4px; }
+  .main-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  /* ─── CAMERA PANEL ─── */
+  .camera-panel {
+    padding: 0; display: flex; flex-direction: column; align-items: center;
+    gap: 0; height: 100%;
+  }
+  .camera-wrapper {
+    position: relative; width: 100%; background: #000;
+    overflow: hidden; flex-shrink: 0;
+  }
+  .camera-video {
+    width: 100%; display: block; object-fit: cover;
+    min-height: 240px; max-height: 55vh;
+    background: #111;
+  }
+  .camera-canvas { display: none; }
+  .filter-overlay {
+    position: absolute; inset: 0; pointer-events: none;
+    mix-blend-mode: multiply; transition: background 0.3s, opacity 0.3s;
+  }
+  .countdown-overlay {
+    position: absolute; inset: 0; display: flex;
+    align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.4); z-index: 5;
+  }
+  .countdown-num {
+    font-family: 'Space Mono', monospace; font-size: 8rem; font-weight: 700;
+    color: #fff; text-shadow: 0 0 40px var(--accent);
+    animation: countPop 1s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  }
+  @keyframes countPop {
+    0% { transform: scale(1.6); opacity: 0; }
+    30% { transform: scale(1); opacity: 1; }
+    80% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.6); opacity: 0; }
+  }
+  .flash-overlay {
+    position: absolute; inset: 0; background: #fff;
+    z-index: 6; pointer-events: none; opacity: 0;
+    animation: flashAnim 0.4s ease-out forwards;
+  }
+  @keyframes flashAnim {
+    0% { opacity: 1; } 100% { opacity: 0; }
+  }
+  .camera-placeholder {
+    width: 100%; min-height: 280px; max-height: 55vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: var(--bg2); gap: 16px; color: var(--ink2);
+  }
+  .cam-icon { font-size: 3.5rem; animation: camPulse 2s ease-in-out infinite; }
+  @keyframes camPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+
+  /* ─── CONTROLS ─── */
+  .controls-panel {
+    width: 100%; background: var(--card);
+    padding: 12px 16px; display: flex; flex-direction: column; gap: 12px;
+    border-top: 2px solid var(--border);
+  }
+  .filter-scroll {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .filter-scroll::-webkit-scrollbar { display: none; }
+  .filter-chip {
+    flex: 0 0 auto; padding: 6px 14px; border-radius: 100px;
+    border: 2px solid var(--border); background: var(--bg2);
+    font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    color: var(--ink2); white-space: nowrap;
+    transition: all var(--transition);
+  }
+  .filter-chip.active {
+    background: var(--accent); color: #fff; border-color: var(--accent);
+    box-shadow: 0 4px 14px rgba(255,79,109,0.35);
+  }
+  .shoot-row {
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+  }
+  .shutter-btn {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: var(--accent); border: 4px solid var(--ink);
+    box-shadow: 0 6px 20px rgba(255,79,109,0.4), inset 0 -3px 0 rgba(0,0,0,0.15);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem; cursor: pointer; color: #fff;
+    transition: transform var(--transition), box-shadow var(--transition);
+    flex-shrink: 0;
+  }
+  .shutter-btn:active { transform: scale(0.88); }
+  .shutter-btn:hover { transform: scale(1.07); box-shadow: 0 10px 28px rgba(255,79,109,0.5); }
+  .shutter-btn.recording { background: #ef4444; animation: recPulse 1s ease-in-out infinite; }
+  @keyframes recPulse { 0%,100% { box-shadow: 0 6px 20px rgba(239,68,68,0.4); } 50% { box-shadow: 0 6px 32px rgba(239,68,68,0.8); } }
+  .side-btn {
+    width: 48px; height: 48px; border-radius: 50%;
+    background: var(--bg2); border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; cursor: pointer; color: var(--ink);
+    transition: transform var(--transition), background 0.2s;
+    flex-shrink: 0;
+  }
+  .side-btn:hover { transform: scale(1.1); background: var(--border); }
+  .side-btn.active-mode { background: var(--accent4); border-color: var(--accent4); }
+  .mode-row {
+    display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;
+  }
+  .mode-pill {
+    padding: 5px 12px; border-radius: 100px;
+    border: 2px solid var(--border); background: var(--bg2);
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; cursor: pointer; color: var(--ink2);
+    transition: all var(--transition);
+  }
+  .mode-pill.active { background: var(--accent4); color: #fff; border-color: var(--accent4); }
+
+  /* ─── STICKERS ─── */
+  .sticker-bar {
+    display: flex; gap: 8px; overflow-x: auto; padding: 8px 0;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .sticker-bar::-webkit-scrollbar { display: none; }
+  .sticker-icon {
+    flex: 0 0 auto; font-size: 1.8rem; cursor: pointer;
+    padding: 6px; border-radius: 10px; border: 2px solid transparent;
+    background: var(--bg2); transition: transform var(--transition), border-color 0.2s;
+    user-select: none;
+  }
+  .sticker-icon:hover { transform: scale(1.25) rotate(-5deg); border-color: var(--accent4); }
+
+  /* STICKER ON CANVAS OVERLAY */
+  .sticker-overlay {
+    position: absolute; font-size: 2.2rem;
+    cursor: grab; user-select: none; line-height: 1;
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,0.3));
+    touch-action: none;
+    transition: filter 0.2s;
+  }
+  .sticker-overlay:active { cursor: grabbing; filter: drop-shadow(0 4px 12px rgba(0,0,0,0.4)) brightness(1.1); }
+
+  /* ─── GALLERY ─── */
+  .gallery-panel {
+    padding: 16px; display: flex; flex-direction: column; gap: 16px;
+  }
+  .gallery-title { font-family: 'Caveat', cursive; font-size: 1.8rem; font-weight: 700; }
+  .gallery-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 12px;
+  }
+  .gallery-item {
+    border-radius: 12px; overflow: hidden; border: 3px solid var(--border);
+    cursor: pointer; position: relative; aspect-ratio: 3/4;
+    box-shadow: 0 4px 16px var(--shadow);
+    transition: transform var(--transition), box-shadow var(--transition);
+    background: var(--bg2);
+  }
+  .gallery-item:hover { transform: translateY(-4px) rotate(-1deg); box-shadow: 0 10px 28px var(--shadow); }
+  .gallery-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gallery-item-overlay {
+    position: absolute; inset: 0; background: rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; transition: opacity 0.2s; gap: 10px;
+  }
+  .gallery-item:hover .gallery-item-overlay { opacity: 1; }
+  .gallery-dl-btn {
+    background: #fff; border: none; border-radius: 8px; padding: 6px 10px;
+    font-size: 0.75rem; font-weight: 700; cursor: pointer; color: var(--ink);
+  }
+  .gallery-empty {
+    text-align: center; color: var(--ink2); padding: 60px 0;
+    font-family: 'Caveat', cursive; font-size: 1.4rem;
+  }
+
+  /* ─── FRAMES PANEL ─── */
+  .frames-panel { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .frames-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .frame-card {
+    border-radius: 12px; border: 3px solid var(--border);
+    padding: 12px; text-align: center; cursor: pointer;
+    background: var(--card); font-size: 1.8rem;
+    transition: all var(--transition); display: flex; flex-direction: column;
+    align-items: center; gap: 6px;
+    box-shadow: 0 2px 8px var(--shadow);
+  }
+  .frame-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px var(--shadow); }
+  .frame-card.active { border-color: var(--accent); background: rgba(255,79,109,0.08); }
+  .frame-card span { font-size: 0.72rem; font-weight: 700; color: var(--ink2); text-transform: uppercase; letter-spacing: 0.04em; }
+
+  /* ─── LAYOUT PANEL ─── */
+  .layout-panel { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .layout-options { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .layout-card {
+    border: 3px solid var(--border); border-radius: 14px; padding: 16px 20px;
+    cursor: pointer; background: var(--card); text-align: center;
+    transition: all var(--transition); box-shadow: 0 2px 8px var(--shadow);
+    min-width: 110px;
+  }
+  .layout-card.active { border-color: var(--accent3); background: rgba(79,195,247,0.08); }
+  .layout-card:hover { transform: translateY(-3px); box-shadow: 0 8px 20px var(--shadow); }
+  .layout-preview { display: flex; gap: 4px; justify-content: center; margin-bottom: 8px; flex-wrap: wrap; }
+  .layout-cell { background: var(--border); border-radius: 4px; }
+
+  /* ─── PRINT STRIP ANIMATION ─── */
+  .print-anim-container {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+  }
+  .print-strip {
+    background: #fff; border-radius: 8px; padding: 16px 20px;
+    width: min(200px, 55vw); box-shadow: 0 24px 60px rgba(0,0,0,0.5);
+    animation: stripReveal 2s ease-out forwards;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  @keyframes stripReveal {
+    0% { transform: translateY(120%) rotate(3deg); opacity: 0; }
+    30% { transform: translateY(-8px) rotate(-1deg); opacity: 1; }
+    60% { transform: translateY(0) rotate(0.5deg); }
+    100% { transform: translateY(0) rotate(0); }
+  }
+  .print-strip-img { width: 100%; border-radius: 4px; display: block; }
+  .print-dots { display: flex; justify-content: center; gap: 5px; padding-top: 4px; }
+  .print-dot {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+    animation: dotBounce 0.8s ease-in-out infinite;
+  }
+  .print-dot:nth-child(2) { animation-delay: 0.15s; background: var(--accent2); }
+  .print-dot:nth-child(3) { animation-delay: 0.3s; background: var(--accent3); }
+  @keyframes dotBounce { 0%,80%,100% { transform: scale(0); } 40% { transform: scale(1.2); } }
+
+  /* ─── SECTION TITLE ─── */
+  .section-title { font-family: 'Caveat', cursive; font-size: 1.4rem; font-weight: 700; color: var(--ink); }
+
+  /* ─── WATERMARK INPUT ─── */
+  .watermark-row { display: flex; align-items: center; gap: 10px; }
+  .watermark-input {
+    flex: 1; border: 2px solid var(--border); border-radius: 10px;
+    padding: 8px 12px; font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+    background: var(--bg2); color: var(--ink); outline: none;
+    transition: border-color 0.2s;
+  }
+  .watermark-input:focus { border-color: var(--accent3); }
+  .toggle-switch {
+    position: relative; width: 44px; height: 24px; flex-shrink: 0;
+  }
+  .toggle-switch input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider {
+    position: absolute; cursor: pointer; inset: 0;
+    background: var(--border); border-radius: 24px;
+    transition: background 0.3s;
+  }
+  .toggle-slider:before {
+    content: ''; position: absolute; width: 18px; height: 18px;
+    left: 3px; bottom: 3px; background: #fff; border-radius: 50%;
+    transition: transform 0.3s;
+  }
+  .toggle-switch input:checked + .toggle-slider { background: var(--accent3); }
+  .toggle-switch input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+  /* ─── RECORD TIMER ─── */
+  .rec-indicator {
+    position: absolute; top: 12px; right: 12px; z-index: 4;
+    background: rgba(0,0,0,0.6); border-radius: 100px;
+    padding: 4px 12px; display: flex; align-items: center; gap: 6px;
+    color: #fff; font-family: 'Space Mono', monospace; font-size: 0.8rem;
+  }
+  .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #ef4444; animation: recPulse 1s ease-in-out infinite; }
+
+  /* ─── BURST GRID ─── */
+  .burst-grid { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; justify-content: center; }
+  .burst-thumb { width: 60px; height: 60px; object-fit: cover; border-radius: 8px; border: 2px solid var(--border); }
+
+  /* ─── SCROLLBAR ─── */
+  .preview-strip {
+    display: flex; gap: 8px; overflow-x: auto; padding: 8px 0;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .preview-strip::-webkit-scrollbar { display: none; }
+  .preview-thumb {
+    flex: 0 0 auto; width: 56px; height: 70px;
+    object-fit: cover; border-radius: 8px;
+    border: 2px solid var(--border); cursor: pointer;
+    transition: transform var(--transition), border-color 0.2s;
+  }
+  .preview-thumb:hover { transform: scale(1.1); border-color: var(--accent); }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--ink); color: var(--bg); padding: 10px 20px;
+    border-radius: 100px; font-size: 0.85rem; font-weight: 600;
+    z-index: 999; animation: toastIn 0.35s cubic-bezier(0.34,1.56,0.64,1) forwards;
+    white-space: nowrap; box-shadow: 0 8px 24px var(--shadow);
+  }
+  @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+  /* ─── RESPONSIVE ─── */
+  @media (min-width: 600px) {
+    .camera-video { max-height: 65vh; }
+    .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+    .frames-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (min-width: 900px) {
+    .frames-grid { grid-template-columns: repeat(5, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ─── CONSTANTS ───────────────────────────────────────────────────────────────
+const FILTERS = [
+  { id: 'none',     label: 'Normal',    css: '' },
+  { id: 'bw',       label: 'B&W',       css: 'grayscale(100%)' },
+  { id: 'sepia',    label: 'Sepia',     css: 'sepia(90%)' },
+  { id: 'vintage',  label: 'Vintage',   css: 'sepia(40%) contrast(110%) brightness(105%)' },
+  { id: 'cool',     label: 'Cool',      css: 'hue-rotate(200deg) saturate(110%)' },
+  { id: 'warm',     label: 'Warm',      css: 'sepia(20%) saturate(150%) brightness(108%)' },
+  { id: 'contrast', label: 'Contrast',  css: 'contrast(180%) brightness(90%)' },
+  { id: 'beauty',   label: 'Beauty',    css: 'brightness(110%) saturate(120%) blur(0.6px)' },
+  { id: 'grain',    label: 'Grain',     css: 'contrast(110%) brightness(95%)' },
+];
+
+const FRAMES = [
+  { id: 'none',      label: 'None',      emoji: '⬜', color: 'transparent' },
+  { id: 'pink',      label: 'Pink',      emoji: '🌸', color: '#ffb6c1' },
+  { id: 'gold',      label: 'Gold',      emoji: '✨', color: '#ffd700' },
+  { id: 'mint',      label: 'Mint',      emoji: '🌿', color: '#98e8c5' },
+  { id: 'lavender',  label: 'Lavender',  emoji: '💜', color: '#d8b4fe' },
+  { id: 'sky',       label: 'Sky',       emoji: '🩵', color: '#7dd3fc' },
+  { id: 'coral',     label: 'Coral',     emoji: '🪸', color: '#fb7a57' },
+  { id: 'slate',     label: 'Slate',     emoji: '🩶', color: '#94a3b8' },
+  { id: 'cream',     label: 'Cream',     emoji: '🤍', color: '#fef3c7' },
+];
+
+const STICKER_OPTIONS = [
+  '😎','👑','🥸','❤️','🌟','🦋','🌈','🔥','💫','🎀','🌺','🍒','🌙','⚡','🫧'
+];
+
+const MODES = ['Photo','Burst','GIF','Video'];
+const TABS = ['Camera','Gallery','Frames','Layout'];
+const DOODLES = ['📷','✨','🎞️','⭐','🌟','💫','📸','🎨','🎭'];
+
+// ─── AUDIO ───────────────────────────────────────────────────────────────────
+function playShutter() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.frequency.setValueAtTime(1200, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(400, ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+    osc.start(ctx.currentTime); osc.stop(ctx.currentTime + 0.12);
+  } catch(e){}
+}
+
+// ─── RIPPLE HOOK ─────────────────────────────────────────────────────────────
+function useRipple(ref) {
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const handler = (e) => {
+      const r = el.getBoundingClientRect();
+      const size = Math.max(r.width, r.height);
+      const x = (e.clientX || e.touches?.[0]?.clientX || r.left+r.width/2) - r.left - size/2;
+      const y = (e.clientY || e.touches?.[0]?.clientY || r.top+r.height/2) - r.top - size/2;
+      const wave = document.createElement('span');
+      wave.className = 'ripple-wave';
+      wave.style.cssText = `width:${size}px;height:${size}px;left:${x}px;top:${y}px`;
+      el.appendChild(wave);
+      wave.addEventListener('animationend', () => wave.remove());
+    };
+    el.addEventListener('pointerdown', handler);
+    return () => el.removeEventListener('pointerdown', handler);
+  }, []);
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function Toast({ msg }) {
+  return msg ? <div className="toast">{msg}</div> : null;
+}
+
+// ─── BOOTH SVG ───────────────────────────────────────────────────────────────
+function BoothSVG() {
+  return (
+    <svg className="booth-svg" width="200" height="260" viewBox="0 0 200 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+      {/* Body */}
+      <rect x="20" y="30" width="160" height="210" rx="18" fill="var(--card)" stroke="var(--sketch)" strokeWidth="3" strokeLinejoin="round"/>
+      {/* Stripe top */}
+      <rect x="20" y="30" width="160" height="42" rx="18" fill="var(--accent)" stroke="var(--sketch)" strokeWidth="3"/>
+      <rect x="20" y="55" width="160" height="17" fill="var(--accent)"/>
+      {/* Sign text */}
+      <text x="100" y="58" textAnchor="middle" fontFamily="Caveat, cursive" fontWeight="700" fontSize="18" fill="white">SnapBooth</text>
+      {/* Screen */}
+      <rect x="38" y="84" width="124" height="90" rx="10" fill="#111" stroke="var(--sketch)" strokeWidth="2.5"/>
+      <rect x="42" y="88" width="116" height="82" rx="7" fill="#1a1a2e"/>
+      <circle cx="100" cy="129" r="22" fill="#2d2d4e" stroke="var(--accent3)" strokeWidth="2"/>
+      <circle cx="100" cy="129" r="12" fill="#111" stroke="var(--accent3)" strokeWidth="1.5"/>
+      <circle cx="95" cy="124" r="3" fill="white" opacity="0.6"/>
+      {/* Buttons */}
+      <rect x="44" y="185" width="34" height="34" rx="10" fill="var(--accent2)" stroke="var(--sketch)" strokeWidth="2.5"/>
+      <rect x="83" y="185" width="34" height="34" rx="10" fill="var(--accent4)" stroke="var(--sketch)" strokeWidth="2.5"/>
+      <rect x="122" y="185" width="34" height="34" rx="10" fill="var(--accent3)" stroke="var(--sketch)" strokeWidth="2.5"/>
+      <text x="61" y="207" textAnchor="middle" fontFamily="DM Sans,sans-serif" fontSize="16" fill="white">📸</text>
+      <text x="100" y="207" textAnchor="middle" fontFamily="DM Sans,sans-serif" fontSize="16" fill="white">🎨</text>
+      <text x="139" y="207" textAnchor="middle" fontFamily="DM Sans,sans-serif" fontSize="16" fill="white">🎞️</text>
+      {/* Legs */}
+      <rect x="48" y="238" width="20" height="18" rx="5" fill="var(--border)" stroke="var(--sketch)" strokeWidth="2"/>
+      <rect x="132" y="238" width="20" height="18" rx="5" fill="var(--border)" stroke="var(--sketch)" strokeWidth="2"/>
+      {/* Doodle sparkle */}
+      <text x="168" y="78" fontSize="14" fontFamily="sans-serif">✦</text>
+      <text x="18" y="80" fontSize="12" fontFamily="sans-serif">✦</text>
+    </svg>
+  );
+}
+
+// ─── LANDING SCREEN ───────────────────────────────────────────────────────────
+function Landing({ onEnter, theme, toggleTheme }) {
+  const enterRef = useRef();
+  useRipple(enterRef);
+  return (
+    <div className="landing">
+      <div className="doodle-bg">
+        {DOODLES.map((d,i) => (
+          <div key={i} className="doodle-float" style={{
+            left: `${5 + (i*11)%85}%`, top: `${8 + (i*17)%78}%`,
+            animationDelay: `${i*0.7}s`, animationDuration: `${4+i*0.5}s`,
+            fontSize: `${1.2+Math.sin(i)*0.6}rem`
+          }}>{d}</div>
+        ))}
+      </div>
+      <button className="theme-toggle-landing ripple-btn" onClick={toggleTheme}>
+        {theme === 'dark' ? '☀️' : '🌙'}
+      </button>
+      <div className="booth-machine"><BoothSVG /></div>
+      <div className="landing-title">SnapBooth ✦</div>
+      <div className="landing-sub">AI-Powered Photobooth Experience</div>
+      <button ref={enterRef} className="enter-btn ripple-btn" onClick={onEnter}>
+        ENTER BOOTH ✦
+      </button>
+    </div>
+  );
+}
+
+// ─── CAMERA SCREEN ────────────────────────────────────────────────────────────
+function CameraTab({
+  videoRef, canvasRef, stream, filter, setFilter,
+  mode, setMode, onCapture, isRecording, onToggleRecord,
+  countdown, showFlash, stickers, onAddSticker, onStickerMove,
+  sound, toggleSound, onFlip, recTime
+}) {
+  const wrapRef = useRef();
+  const shutterRef = useRef();
+  useRipple(shutterRef);
+
+  // Sticker drag state
+  const dragInfo = useRef(null);
+
+  const handleStickerPointerDown = (e, id) => {
+    e.preventDefault();
+    const rect = wrapRef.current.getBoundingClientRect();
+    const clientX = e.clientX || e.touches?.[0]?.clientX;
+    const clientY = e.clientY || e.touches?.[0]?.clientY;
+    dragInfo.current = {
+      id,
+      startX: clientX - rect.left,
+      startY: clientY - rect.top,
+    };
+    const moveHandler = (ev) => {
+      if (!dragInfo.current || dragInfo.current.id !== id) return;
+      const cx = (ev.clientX || ev.touches?.[0]?.clientX) - rect.left;
+      const cy = (ev.clientY || ev.touches?.[0]?.clientY) - rect.top;
+      const pct = { x: (cx / rect.width)*100, y: (cy / rect.height)*100 };
+      onStickerMove(id, pct);
+    };
+    const upHandler = () => { dragInfo.current = null; window.removeEventListener('pointermove', moveHandler); window.removeEventListener('pointerup', upHandler); };
+    window.addEventListener('pointermove', moveHandler, {passive:false});
+    window.addEventListener('pointerup', upHandler);
+  };
+
+  return (
+    <div className="camera-panel">
+      {/* Camera wrapper */}
+      <div className="camera-wrapper" ref={wrapRef} style={{position:'relative'}}>
+        {stream ? (
+          <video
+            ref={videoRef}
+            className="camera-video"
+            autoPlay playsInline muted
+            style={{ filter: FILTERS.find(f=>f.id===filter)?.css || '', transform: 'scaleX(-1)' }}
+          />
+        ) : (
+          <div className="camera-placeholder">
+            <div className="cam-icon">📷</div>
+            <div style={{fontSize:'0.9rem',color:'var(--ink2)',textAlign:'center',padding:'0 24px'}}>
+              Camera access needed.<br/>Click the shutter to start.
+            </div>
+          </div>
+        )}
+        <canvas ref={canvasRef} className="camera-canvas"/>
+        {/* Grain overlay */}
+        {filter === 'grain' && (
+          <div style={{position:'absolute',inset:0,backgroundImage:'url("data:image/svg+xml,%3Csvg viewBox=\'0 0 200 200\' xmlns=\'http://www.w3.org/2000/svg\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'4\' stitchTiles=\'stitch\'/%3E%3C/filter%3E%3Crect width=\'100%25\' height=\'100%25\' filter=\'url(%23n)\' opacity=\'0.4\'/%3E%3C/svg%3E")',opacity:0.4,pointerEvents:'none',mixBlendMode:'overlay'}}/>
+        )}
+        {/* Stickers */}
+        {stickers.map(s => (
+          <div
+            key={s.id}
+            className="sticker-overlay"
+            style={{ left: `${s.x}%`, top: `${s.y}%`, transform: 'translate(-50%,-50%)' }}
+            onPointerDown={(e) => handleStickerPointerDown(e, s.id)}
+          >{s.emoji}</div>
+        ))}
+        {/* Countdown */}
+        {countdown > 0 && (
+          <div className="countdown-overlay">
+            <div className="countdown-num" key={countdown}>{countdown}</div>
+          </div>
+        )}
+        {/* Flash */}
+        {showFlash && <div className="flash-overlay" key={Date.now()}/>}
+        {/* Recording indicator */}
+        {isRecording && (
+          <div className="rec-indicator">
+            <div className="rec-dot"/>
+            REC {recTime}
+          </div>
+        )}
+      </div>
+
+      {/* Controls */}
+      <div className="controls-panel">
+        {/* Filters */}
+        <div className="filter-scroll">
+          {FILTERS.map(f => (
+            <div key={f.id} className={`filter-chip${filter===f.id?' active':''}`} onClick={()=>setFilter(f.id)}>{f.label}</div>
+          ))}
+        </div>
+
+        {/* Stickers */}
+        <div>
+          <div style={{fontSize:'0.7rem',fontWeight:700,textTransform:'uppercase',letterSpacing:'0.05em',color:'var(--ink2)',marginBottom:'4px'}}>Stickers</div>
+          <div className="sticker-bar">
+            {STICKER_OPTIONS.map(s => (
+              <div key={s} className="sticker-icon" onClick={()=>onAddSticker(s)}>{s}</div>
+            ))}
+          </div>
+        </div>
+
+        {/* Mode */}
+        <div className="mode-row">
+          {MODES.map(m => (
+            <div key={m} className={`mode-pill${mode===m?' active':''}`} onClick={()=>setMode(m)}>{m}</div>
+          ))}
+        </div>
+
+        {/* Shoot row */}
+        <div className="shoot-row">
+          <button className="side-btn ripple-btn" onClick={onFlip} title="Flip camera">🔄</button>
+          <button
+            ref={shutterRef}
+            className={`shutter-btn ripple-btn${isRecording?' recording':''}`}
+            onClick={onCapture}
+            style={{fontSize: mode==='Video'?'1.4rem':'1.8rem'}}
+          >
+            {mode === 'Video' ? (isRecording ? '⏹️' : '⏺️') : '📸'}
+          </button>
+          <button className={`side-btn ripple-btn${sound?' active-mode':''}`} onClick={toggleSound} title="Sound">
+            {sound ? '🔊' : '🔇'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── GALLERY TAB ─────────────────────────────────────────────────────────────
+function GalleryTab({ images }) {
+  const download = (dataUrl, name) => {
+    const a = document.createElement('a');
+    a.href = dataUrl; a.download = name; a.click();
+  };
+  return (
+    <div className="gallery-panel">
+      <div className="gallery-title">📷 Your Gallery</div>
+      {images.length === 0 ? (
+        <div className="gallery-empty">No shots yet!<br/>Go snap some photos ✦</div>
+      ) : (
+        <div className="gallery-grid">
+          {[...images].reverse().map((img,i) => (
+            <div key={i} className="gallery-item">
+              <img src={img.dataUrl} alt={`capture-${i}`} loading="lazy"/>
+              <div className="gallery-item-overlay">
+                <button className="gallery-dl-btn" onClick={()=>download(img.dataUrl,`snapbooth-${i}.png`)}>⬇ Save</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── FRAMES TAB ──────────────────────────────────────────────────────────────
+function FramesTab({ selectedFrame, setFrame, watermark, setWatermark, showWatermark, setShowWatermark }) {
+  return (
+    <div className="frames-panel">
+      <div className="section-title">🖼️ Frames</div>
+      <div className="frames-grid">
+        {FRAMES.map(f => (
+          <div key={f.id} className={`frame-card${selectedFrame===f.id?' active':''}`} onClick={()=>setFrame(f.id)}>
+            <div style={{fontSize:'1.6rem'}}>{f.emoji}</div>
+            <span>{f.label}</span>
+          </div>
+        ))}
+      </div>
+      <div className="section-title" style={{marginTop:8}}>💬 Watermark</div>
+      <div className="watermark-row">
+        <label className="toggle-switch">
+          <input type="checkbox" checked={showWatermark} onChange={e=>setShowWatermark(e.target.checked)}/>
+          <span className="toggle-slider"/>
+        </label>
+        <input
+          className="watermark-input"
+          type="text" maxLength={32}
+          placeholder="Your text here…"
+          value={watermark}
+          onChange={e=>setWatermark(e.target.value)}
+          disabled={!showWatermark}
+        />
+      </div>
+    </div>
+  );
+}
+
+// ─── LAYOUT TAB ──────────────────────────────────────────────────────────────
+function LayoutTab({ layout, setLayout, images, selectedFrame, watermark, showWatermark }) {
+  const canvasRef = useRef();
+  const FRAME_COLOR = FRAMES.find(f=>f.id===selectedFrame)?.color || 'transparent';
+
+  const buildGrid = useCallback(async () => {
+    const canvas = canvasRef.current; if(!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const pics = images.slice(-4);
+    if(pics.length === 0) return;
+
+    const W = layout === 'strip' ? 280 : 560;
+    const H = layout === 'strip' ? 900 : 560;
+    canvas.width = W; canvas.height = H;
+
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,W,H);
+    if(FRAME_COLOR !== 'transparent') {
+      ctx.fillStyle = FRAME_COLOR; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle = '#fff'; ctx.fillRect(16,16,W-32,H-32);
+    }
+
+    const loadImg = src => new Promise(resolve => {
+      const img = new Image(); img.onload=()=>resolve(img); img.src=src;
+    });
+    const imgs = await Promise.all(pics.map(p=>loadImg(p.dataUrl)));
+
+    if(layout === 'strip') {
+      const iW=248, iH=200, padX=16, gap=8, topPad=20;
+      imgs.forEach((img,i) => {
+        const y = topPad + i*(iH+gap);
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(padX, y, iW, iH, 8);
+        ctx.clip(); ctx.drawImage(img, padX, y, iW, iH);
+        ctx.restore();
+      });
+      if(showWatermark && watermark) {
+        ctx.font='bold 14px Caveat,cursive'; ctx.fillStyle='rgba(0,0,0,0.4)';
+        ctx.textAlign='center'; ctx.fillText(watermark, W/2, H-8);
+      }
+    } else {
+      // 2x2 grid
+      const iW=252, iH=252, gap=8, pad=16;
+      imgs.forEach((img,i) => {
+        const col=i%2, row=Math.floor(i/2);
+        const x=pad+col*(iW+gap), y=pad+row*(iH+gap);
+        ctx.save();
+        ctx.beginPath(); ctx.roundRect(x,y,iW,iH,8);
+        ctx.clip(); ctx.drawImage(img, x, y, iW, iH);
+        ctx.restore();
+      });
+      if(showWatermark && watermark) {
+        ctx.font='bold 14px Caveat,cursive'; ctx.fillStyle='rgba(0,0,0,0.4)';
+        ctx.textAlign='center'; ctx.fillText(watermark, W/2, H-6);
+      }
+    }
+  }, [images, layout, FRAME_COLOR, watermark, showWatermark]);
+
+  useEffect(()=>{ buildGrid(); }, [buildGrid]);
+
+  const download = () => {
+    const a = document.createElement('a');
+    a.href = canvasRef.current.toDataURL('image/png');
+    a.download = `snapbooth-${layout}.png`; a.click();
+  };
+
+  return (
+    <div className="layout-panel">
+      <div className="section-title">🗂️ Layout</div>
+      <div className="layout-options">
+        {['grid','strip'].map(l => (
+          <div key={l} className={`layout-card${layout===l?' active':''}`} onClick={()=>setLayout(l)}>
+            <div className="layout-preview">
+              {l==='grid' ? (
+                <>
+                  <div style={{display:'flex',gap:'4px',flexDirection:'column'}}>
+                    <div className="layout-cell" style={{width:28,height:28}}/>
+                    <div className="layout-cell" style={{width:28,height:28}}/>
+                  </div>
+                  <div style={{display:'flex',gap:'4px',flexDirection:'column'}}>
+                    <div className="layout-cell" style={{width:28,height:28}}/>
+                    <div className="layout-cell" style={{width:28,height:28}}/>
+                  </div>
+                </>
+              ) : (
+                <div style={{display:'flex',gap:'4px',flexDirection:'column'}}>
+                  {[1,2,3,4].map(n=><div key={n} className="layout-cell" style={{width:36,height:20}}/>)}
+                </div>
+              )}
+            </div>
+            <div style={{fontSize:'0.75rem',fontWeight:700,color:'var(--ink2)',textTransform:'uppercase',letterSpacing:'0.04em'}}>
+              {l==='grid'?'2×2 Grid':'Photo Strip'}
+            </div>
+          </div>
+        ))}
+      </div>
+      <canvas ref={canvasRef} style={{width:'100%',maxWidth:'400px',borderRadius:'12px',border:'2px solid var(--border)',display:'block',margin:'0 auto',boxShadow:'0 8px 24px var(--shadow)'}}/>
+      <button
+        className="ripple-btn"
+        onClick={download}
+        style={{background:'var(--accent)',color:'#fff',border:'3px solid var(--ink)',borderRadius:'100px',padding:'12px 32px',fontFamily:'Caveat,cursive',fontSize:'1.2rem',fontWeight:700,cursor:'pointer',boxShadow:'0 6px 20px rgba(255,79,109,0.35)',margin:'0 auto',display:'block'}}
+      >⬇ Download Layout</button>
+      {/* Recent previews */}
+      {images.length > 0 && (
+        <>
+          <div className="section-title">Recent Shots</div>
+          <div className="preview-strip">
+            {[...images].reverse().slice(0,12).map((img,i)=>(
+              <img key={i} src={img.dataUrl} className="preview-thumb" alt=""/>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─── PRINT ANIMATION ─────────────────────────────────────────────────────────
+function PrintAnim({ dataUrl, onDone }) {
+  useEffect(()=>{
+    const t = setTimeout(onDone, 2400);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="print-anim-container" onClick={onDone}>
+      <div className="print-strip">
+        {dataUrl && <img src={dataUrl} className="print-strip-img" alt=""/>}
+        <div style={{textAlign:'center',fontFamily:'Caveat,cursive',fontSize:'1.1rem',fontWeight:700,color:'#1a1512'}}>Developing… ✦</div>
+        <div className="print-dots">
+          <div className="print-dot"/><div className="print-dot"/><div className="print-dot"/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── MAIN APP ─────────────────────────────────────────────────────────────────
+function App() {
+  const [screen, setScreen] = useState('landing'); // 'landing' | 'app'
+  const [theme, setTheme] = useState('light');
+  const [tab, setTab] = useState('Camera');
+  const [stream, setStream] = useState(null);
+  const [facingMode, setFacingMode] = useState('user');
+  const [filter, setFilter] = useState('none');
+  const [mode, setMode] = useState('Photo');
+  const [countdown, setCountdown] = useState(0);
+  const [showFlash, setShowFlash] = useState(false);
+  const [images, setImages] = useState([]);
+  const [stickers, setStickers] = useState([]);
+  const [selectedFrame, setSelectedFrame] = useState('none');
+  const [layout, setLayout] = useState('grid');
+  const [watermark, setWatermark] = useState('SnapBooth ✦');
+  const [showWatermark, setShowWatermark] = useState(true);
+  const [sound, setSound] = useState(true);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recTime, setRecTime] = useState('00:00');
+  const [showPrint, setShowPrint] = useState(false);
+  const [lastCapture, setLastCapture] = useState(null);
+  const [toast, setToast] = useState('');
+  const [burstImages, setBurstImages] = useState([]);
+
+  const videoRef = useRef();
+  const canvasRef = useRef();
+  const mediaRecRef = useRef(null);
+  const recChunks = useRef([]);
+  const recTimerRef = useRef(null);
+  const recStartRef = useRef(null);
+  const toastTimer = useRef(null);
+  const gifFrames = useRef([]);
+  const gifTimer = useRef(null);
+
+  // Apply theme
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  const showToast = (msg) => {
+    setToast(msg);
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(''), 2200);
+  };
+
+  // Start camera
+  const startCamera = useCallback(async (facing=facingMode) => {
+    try {
+      if(stream) { stream.getTracks().forEach(t=>t.stop()); }
+      const constraints = {
+        video: { facingMode: facing, width:{ideal:1280}, height:{ideal:720} },
+        audio: false
+      };
+      const s = await navigator.mediaDevices.getUserMedia(constraints);
+      setStream(s);
+      if(videoRef.current) { videoRef.current.srcObject = s; }
+    } catch(e) {
+      showToast('⚠️ Camera access denied');
+    }
+  }, [facingMode, stream]);
+
+  useEffect(() => {
+    if(stream && videoRef.current) { videoRef.current.srcObject = stream; }
+  }, [stream]);
+
+  const flipCamera = () => {
+    const next = facingMode === 'user' ? 'environment' : 'user';
+    setFacingMode(next);
+    startCamera(next);
+  };
+
+  // Capture frame from video → canvas
+  const captureFrame = useCallback(() => {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    if(!video || !canvas) return null;
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.scale(-1, 1); ctx.translate(-canvas.width, 0);
+    ctx.filter = FILTERS.find(f=>f.id===filter)?.css || 'none';
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    ctx.restore();
+
+    // Draw stickers
+    stickers.forEach(s => {
+      ctx.font = `${Math.round(canvas.width*0.08)}px sans-serif`;
+      ctx.fillText(s.emoji, (s.x/100)*canvas.width, (s.y/100)*canvas.height);
+    });
+
+    // Frame
+    const fc = FRAMES.find(f=>f.id===selectedFrame)?.color;
+    if(fc && fc!=='transparent') {
+      const bw = Math.round(canvas.width*0.025);
+      ctx.strokeStyle = fc; ctx.lineWidth = bw*2;
+      ctx.strokeRect(0,0,canvas.width,canvas.height);
+    }
+
+    // Watermark
+    if(showWatermark && watermark) {
+      ctx.font = `bold ${Math.round(canvas.width*0.03)}px Caveat,cursive`;
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      ctx.textAlign = 'right';
+      ctx.fillText(watermark, canvas.width-10, canvas.height-10);
+    }
+
+    return canvas.toDataURL('image/png');
+  }, [filter, stickers, selectedFrame, watermark, showWatermark]);
+
+  const doCountdown = (then) => {
+    return new Promise(resolve => {
+      let c = 3;
+      setCountdown(c);
+      const iv = setInterval(() => {
+        c--;
+        if(c > 0) setCountdown(c);
+        else { clearInterval(iv); setCountdown(0); resolve(); }
+      }, 1000);
+    });
+  };
+
+  const triggerFlash = () => {
+    setShowFlash(true);
+    setTimeout(() => setShowFlash(false), 500);
+  };
+
+  const handleCapture = async () => {
+    if(!stream) { startCamera(); return; }
+    if(mode === 'Photo') {
+      await doCountdown();
+      triggerFlash();
+      if(sound) playShutter();
+      const dataUrl = captureFrame();
+      if(dataUrl) {
+        const entry = { dataUrl, ts: Date.now() };
+        setImages(prev => [...prev, entry]);
+        setLastCapture(dataUrl);
+        setShowPrint(true);
+        showToast('📸 Photo captured!');
+      }
+    } else if(mode === 'Burst') {
+      showToast('💥 Burst mode!');
+      const shots = [];
+      for(let i=0;i<5;i++){
+        await new Promise(r=>setTimeout(r,300));
+        triggerFlash();
+        if(sound) playShutter();
+        const d = captureFrame();
+        if(d) shots.push({ dataUrl: d, ts: Date.now() });
+      }
+      setBurstImages(shots);
+      setImages(prev => [...prev, ...shots]);
+      showToast(`📸 ${shots.length} burst shots!`);
+    } else if(mode === 'GIF') {
+      showToast('🎞 Recording GIF frames…');
+      gifFrames.current = [];
+      let count = 0;
+      gifTimer.current = setInterval(() => {
+        const d = captureFrame();
+        if(d) gifFrames.current.push(d);
+        count++;
+        if(count >= 8) {
+          clearInterval(gifTimer.current);
+          const entry = { dataUrl: gifFrames.current[0], ts: Date.now() };
+          setImages(prev => [...prev, entry]);
+          setLastCapture(gifFrames.current[0]);
+          setShowPrint(true);
+          showToast('🎞 GIF frames captured! (first frame saved)');
+        }
+      }, 200);
+    } else if(mode === 'Video') {
+      if(isRecording) {
+        mediaRecRef.current?.stop();
+        setIsRecording(false);
+        clearInterval(recTimerRef.current);
+        showToast('🎬 Video saved!');
+      } else {
+        try {
+          const mr = new MediaRecorder(stream, { mimeType: 'video/webm;codecs=vp8' });
+          recChunks.current = [];
+          mr.ondataavailable = e => { if(e.data.size>0) recChunks.current.push(e.data); };
+          mr.onstop = () => {
+            const blob = new Blob(recChunks.current, { type:'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = `snapbooth-video.webm`; a.click();
+            URL.revokeObjectURL(url);
+          };
+          mr.start(100);
+          mediaRecRef.current = mr;
+          setIsRecording(true);
+          recStartRef.current = Date.now();
+          recTimerRef.current = setInterval(()=>{
+            const s = Math.floor((Date.now()-recStartRef.current)/1000);
+            const mm = String(Math.floor(s/60)).padStart(2,'0');
+            const ss = String(s%60).padStart(2,'0');
+            setRecTime(`${mm}:${ss}`);
+          }, 1000);
+          showToast('⏺ Recording…');
+        } catch(e){ showToast('⚠️ Recording not supported'); }
+      }
+    }
+  };
+
+  const addSticker = (emoji) => {
+    setStickers(prev => [...prev, {
+      id: Date.now()+Math.random(),
+      emoji,
+      x: 30 + Math.random()*40,
+      y: 20 + Math.random()*50
+    }]);
+  };
+
+  const moveSticker = (id, pct) => {
+    setStickers(prev => prev.map(s => s.id===id ? {...s, x:pct.x, y:pct.y} : s));
+  };
+
+  const ICONS = { Camera:'📷', Gallery:'🖼️', Frames:'🖼', Layout:'🗂️' };
+
+  if(screen === 'landing') {
+    return (
+      <>
+        <Landing onEnter={()=>{ setScreen('app'); startCamera(); }} theme={theme} toggleTheme={()=>setTheme(t=>t==='dark'?'light':'dark')}/>
+        <Toast msg={toast}/>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <div className="app-screen">
+        {/* Top nav */}
+        <div className="top-nav">
+          <button className="nav-btn ripple-btn" onClick={()=>setScreen('landing')}>← Back</button>
+          <div className="nav-title">SnapBooth ✦</div>
+          <div className="nav-right">
+            <button className="nav-btn ripple-btn" onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}>
+              {theme==='dark'?'☀️':'🌙'}
+            </button>
+          </div>
+        </div>
+
+        {/* Tab bar */}
+        <div className="tab-bar">
+          {TABS.map(t=>(
+            <div key={t} className={`tab-item${tab===t?' active':''}`} onClick={()=>setTab(t)}>
+              <span>{ICONS[t]}</span>{t}
+            </div>
+          ))}
+        </div>
+
+        {/* Main content */}
+        <div className="main-area">
+          {tab === 'Camera' && (
+            <CameraTab
+              videoRef={videoRef} canvasRef={canvasRef}
+              stream={stream} filter={filter} setFilter={setFilter}
+              mode={mode} setMode={setMode}
+              onCapture={handleCapture}
+              isRecording={isRecording} onToggleRecord={handleCapture}
+              countdown={countdown} showFlash={showFlash}
+              stickers={stickers} onAddSticker={addSticker} onStickerMove={moveSticker}
+              sound={sound} toggleSound={()=>setSound(s=>!s)}
+              onFlip={flipCamera} recTime={recTime}
+            />
+          )}
+          {tab === 'Gallery' && <GalleryTab images={images}/>}
+          {tab === 'Frames' && (
+            <FramesTab
+              selectedFrame={selectedFrame} setFrame={setSelectedFrame}
+              watermark={watermark} setWatermark={setWatermark}
+              showWatermark={showWatermark} setShowWatermark={setShowWatermark}
+            />
+          )}
+          {tab === 'Layout' && (
+            <LayoutTab
+              layout={layout} setLayout={setLayout}
+              images={images} selectedFrame={selectedFrame}
+              watermark={watermark} showWatermark={showWatermark}
+            />
+          )}
+        </div>
+      </div>
+
+      {showPrint && <PrintAnim dataUrl={lastCapture} onDone={()=>setShowPrint(false)}/>}
+      <Toast msg={toast}/>
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
